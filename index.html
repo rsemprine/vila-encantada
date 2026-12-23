@@ -345,6 +345,18 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 .vc>svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
 .vc .vh{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;gap:2%}.vc .vh svg{width:30%;height:auto;aspect-ratio:1;background:#fff;border-radius:50%;border:3px solid #5b3b5e;overflow:hidden}
 .vx{position:absolute;right:-20px;top:-20px;width:58px;height:58px;padding:0;border-radius:50%;background:#ff5f5f;border:4px solid #5b3b5e}.vx svg{width:60%;height:60%;display:block;margin:auto}
+.vl{position:absolute;left:-20px;top:-20px;width:58px;height:58px;padding:0;border-radius:50%;background:#fff;border:4px solid #5b3b5e;touch-action:none}.vl svg{display:block;width:100%;height:100%}
+.vl .an{stroke-dasharray:100;stroke-dashoffset:100}.vl.seg .an{stroke-dashoffset:0;transition:stroke-dashoffset 3s linear}
+@media(max-width:480px){.vx{right:-10px}.vl{left:-10px}}
+.abox{position:relative;width:min(560px,92vw);max-height:92vh;overflow-y:auto;touch-action:pan-y;background:#fff8fc;border:4px solid #5b3b5e;border-radius:30px;padding:20px 22px;font-size:17px;line-height:1.35}
+.abox h2{margin:0 52px 10px 0;font-size:25px;line-height:1.15}.abox h3{margin:0 0 2px;font-size:19px}.abox p{margin:0 0 10px}.abox small{display:block;margin-top:8px;opacity:.75}
+.abox section{background:#f3e8ff;border-radius:20px;padding:12px 16px;margin-top:12px}
+.abox .abt{display:flex;flex-wrap:wrap;gap:10px}.abox .abt button{min-height:50px;padding:6px 20px;border-radius:25px;background:#fff;font-size:17px;box-shadow:0 3px 0 rgba(59,42,85,.18)}.abox .abt .p{background:#ff5fa2;color:#fff}
+.abox .vx{right:12px;top:12px;width:48px;height:48px}
+.abox input[type=text]{width:120px;height:58px;border:3px solid #5b3b5e;border-radius:18px;font:inherit;font-size:28px;text-align:center;background:#fff;color:inherit;user-select:text;-webkit-user-select:text}
+.abox .cta{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:800}
+.abox .vh{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.abox .vh svg{width:58px;height:58px;background:#fff;border-radius:50%;border:3px solid #5b3b5e}
+.abox .er{color:#b3123f;font-weight:800;margin:10px 0 0}.abox .er:empty{display:none}
 @media(prefers-reduced-motion:reduce){#ini *{animation:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -568,7 +580,7 @@ rebuild();
 if(!S.strip){ // salas antigas (uma por tela) viram pedaços da cena do andar
   S.ents.forEach(e=>{const r=ROOM[e.scene];if(!r||!r.sid)return;const g=SCN[r.sid].rooms.find(q=>q.id===r.id);e.scene=r.sid;e.x=g.a+e.x*(g.b-g.a)});S.strip=1}
 if(ROOM[S.scene]&&ROOM[S.scene].sid)S.scene=ROOM[S.scene].sid;
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
+let saveT,semSalvar=false;const save=()=>{clearTimeout(saveT);if(semSalvar)return;saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 
 /* som */
 let ac,mudo=false;try{mudo=localStorage.getItem('vilaEncantada_mudo')==='1'}catch(e){}
@@ -3587,14 +3599,56 @@ function enfeite(ep,nt){let g='';
 /* som ligado / desligado */
 function iniSom(){const b=$('#iniS');b.setAttribute('aria-label',mudo?'Ligar o som':'Desligar o som');b.setAttribute('aria-pressed',mudo);
   b.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 23H18L33 10V50L18 37H8Z" fill="${mudo?'#d5cbe0':'#ff8fc8'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>${mudo?`<path d="M42 23L55 37M55 23L42 37" stroke="#ff5f5f" stroke-width="6" stroke-linecap="round"/>`:`<path d="M41 22Q47 30 41 38M48 15Q58 30 48 45" stroke="${OL}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`}</svg>`}
+/* ===== área dos adultos: cópia das vilas num arquivo ===== */
+const lerLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const dataBR=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('pt-BR')};
+/* junta todas as vilas deste aparelho */
+function pacote(){const vilas={};VIL.ids.forEach(n=>{if(n===VIL.cur)vilas[n]=S;else{try{const o=JSON.parse(lerLS(vKey(n)));if(o)vilas[n]=o}catch(e){}}});
+  return JSON.stringify({app:'vila-encantada',formato:1,em:new Date().toISOString(),cur:VIL.cur,vilas})}
+/* confere o arquivo antes de usar; devolve null se não for uma cópia boa */
+function lerPacote(t){let o;try{o=JSON.parse(t)}catch(e){return null}
+  if(!o||o.app!=='vila-encantada'||o.formato!==1||!o.vilas||typeof o.vilas!=='object')return null;
+  const ids=Object.keys(o.vilas).map(Number).sort();if(!ids.length||ids.some(n=>![1,2,3,4].includes(n)))return null;
+  const limpo=(v,k)=>typeof v==='string'?k==='name'||!/[<>"]/.test(v):!v||typeof v!=='object'||Object.entries(v).every(([q,w])=>!/[<>"]/.test(q)&&limpo(w,q));
+  for(const n of ids){const s=o.vilas[n];if(!s||!Array.isArray(s.ents)||!s.lots||typeof s.lots!=='object'||!(s.v>=1&&s.v<=4)||!s.ents.every(e=>e&&typeof e==='object')||!limpo(s))return null}
+  return{em:o.em,ids,cur:ids.includes(o.cur)?o.cur:ids[0],vilas:o.vilas}}
+/* troca as vilas do aparelho pelas do pacote; as de agora ficam guardadas para desfazer */
+function trocarVilas(p){clearTimeout(saveT);const old=[VKEY,'vilaEncantada_antes',...[1,2,3,4].map(vKey)].map(k=>[k,lerLS(k)]),agora=pacote();
+  try{localStorage.setItem('vilaEncantada_antes',agora);[1,2,3,4].forEach(n=>p.vilas[n]?localStorage.setItem(vKey(n),JSON.stringify(p.vilas[n])):localStorage.removeItem(vKey(n)));
+    localStorage.setItem(VKEY,JSON.stringify({cur:p.cur,ids:p.ids}))}
+  catch(e){old.forEach(([k,v])=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}});return false}
+  semSalvar=true;sfx.magic();setTimeout(()=>location.reload(),350);return true}
+const VX=`<button class="vx" aria-label="Fechar"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9L31 31M31 9L9 31" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg></button>`;
+function adTela(h){const v=$('#iniV');v.innerHTML=`<div class="abox">${h}${VX}</div>`;v.classList.add('on');v.onclick=ev=>{if(ev.target===v||ev.target.closest('.vx')){v.classList.remove('on');v.innerHTML='';sfx.pop()}}}
+/* trava: segurar o cadeado por 3 segundos e depois responder uma conta */
+function trava(b){let t;const fim=()=>{clearTimeout(t);b.classList.remove('seg')};
+  b.onpointerdown=()=>{b.classList.add('seg');t=setTimeout(()=>{fim();sfx.pop();adConta()},3000)};b.onpointerup=b.onpointerleave=b.onpointercancel=fim;b.oncontextmenu=ev=>ev.preventDefault()}
+function adConta(){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4),r=String(a*b);
+  adTela(`<h2>Só para adultos</h2><div class="cta"><label for="adR">${a} × ${b} =</label><input id="adR" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></div>`);
+  const i=$('#adR');i.focus();i.oninput=()=>{if(i.value.length<2)return;if(i.value===r){sfx.magic();adMenu()}else{sfx.boing();adConta()}}}
+function adMenu(msg=''){const arq=()=>new File([pacote()],'vila-encantada-'+new Date().toLocaleDateString('sv-SE')+'.txt',{type:'text/plain'}),ult=lerLS('vilaEncantada_copia'),antes=lerPacote(lerLS('vilaEncantada_antes')||'');
+  let env=false;try{env=!!navigator.canShare&&navigator.canShare({files:[arq()]})}catch(e){}
+  adTela(`<h2>Área dos adultos</h2>
+    <section><h3>Guardar uma cópia</h3><p>Salva todas as vilas deste aparelho num arquivo. Guarde também fora do tablet, como no Drive ou no e-mail.</p><div class="abt">${env?'<button class="p" id="adE">Enviar cópia</button>':''}<button ${env?'':'class="p" '}id="adB">Baixar arquivo</button></div><small id="adU">${ult?'Última cópia: '+dataBR(ult):'Nenhuma cópia feita ainda'}</small></section>
+    <section><h3>Abrir uma cópia</h3><p>Troca as vilas deste aparelho pelas que estão no arquivo.</p><div class="abt"><button id="adA">Escolher arquivo</button>${antes?'<button id="adD">Desfazer a última troca</button>':''}</div><input type="file" id="adF" accept=".txt,.json,text/plain,application/json" hidden><p class="er" role="alert">${msg}</p></section>`);
+  const feito=()=>{const d=new Date().toISOString();try{localStorage.setItem('vilaEncantada_copia',d)}catch(e){}const u=$('#adU');if(u)u.textContent='Última cópia: '+dataBR(d);sfx.magic()};
+  if(env)$('#adE').onclick=()=>navigator.share({files:[arq()]}).then(feito,e=>{if(e.name!=='AbortError'){const p=$('.abox .er');if(p)p.textContent='Não deu para enviar. Use "Baixar arquivo".'}});
+  $('#adB').onclick=()=>{const f=arq(),u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);feito()};
+  $('#adA').onclick=()=>$('#adF').click();
+  $('#adF').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let p=null;try{if(f.size<5e6)p=lerPacote(await f.text())}catch(e){}
+    if(p)adConfirma(p,'Trocar pelas vilas da cópia?',`Cópia de ${dataBR(p.em)}`);else{sfx.boing();adMenu('Esse arquivo não é uma cópia da Vila Encantada. Nada foi trocado.')}};
+  if(antes)$('#adD').onclick=()=>adConfirma(antes,'Desfazer a última troca?','Vilas guardadas antes da troca')}
+function adConfirma(p,tit,sub){const cs=p.ids.flatMap(n=>p.vilas[n].ents.filter(e=>e.t==='c'&&!e.npc)),n=p.ids.length;let hs='';try{hs=cs.slice(0,8).map(c=>headSVG({...c,id:'v'})).join('')}catch(e){}
+  adTela(`<h2>${tit}</h2><p>${esc(sub)}, com ${n} ${n===1?'vila':'vilas'} e estes bonecos:</p><div class="vh">${hs}</div><p>As vilas que estão agora no aparelho saem. Dá para voltar atrás em "Desfazer a última troca".</p><div class="abt"><button class="p" id="adS">Trocar</button><button id="adN">Cancelar</button></div><p class="er" role="alert"></p>`);
+  $('#adN').onclick=()=>{sfx.pop();adMenu()};$('#adS').onclick=()=>{if(!trocarVilas(p)){sfx.boing();$('.abox .er').textContent='Não coube na memória do navegador. Nada foi trocado.'}}}
 /* escolher a vila: cada uma tem a casinha de uma cor e o rosto dos seus bonecos */
 const vCor=n=>TYPES.casa.colors[[0,1,3,4][(n-1)%4]];
 const vCasa=n=>{const [w,r]=vCor(n);return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="11" y="27" width="38" height="28" rx="3" fill="${w}" stroke="${OL}" stroke-width="4"/><path d="M4 30L30 6L56 30Z" fill="${r}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><path d="M24 55V43a6 6 0 0 1 12 0V55Z" fill="#ffd23f" stroke="${OL}" stroke-width="3.5"/></svg>`};
 function openVilas(){const v=$('#iniV'),nxt=[1,2,3,4].find(n=>!VIL.ids.includes(n));
   const heads=n=>{let o=S;if(n!==VIL.cur){try{o=JSON.parse(localStorage.getItem(vKey(n)))}catch(e){o=null}}return (o&&o.ents||[]).filter(e=>e.t==='c'&&!e.npc).slice(0,3).map(c=>headSVG({...c,id:'v'})).join('')};
   const card=n=>{const [w,r]=vCor(n);return `<button class="vc${n===VIL.cur?' on':''}" data-v="${n}" aria-label="Vila ${n}"><svg viewBox="0 0 200 184" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect y="-40" width="200" height="224" fill="${shade(w,.45)}"/><circle cx="168" cy="30" r="17" fill="#ffd36b"/><path d="M-5 122Q50 100 100 114T205 112V190H-5Z" fill="#8fd96b" stroke="${OL}" stroke-width="3"/><rect x="58" y="62" width="84" height="66" rx="4" fill="${w}" stroke="${OL}" stroke-width="3.5"/><path d="M44 66L100 18L156 66Z" fill="${r}" stroke="${OL}" stroke-width="3.5" stroke-linejoin="round"/><rect x="68" y="76" width="20" height="20" rx="3" fill="#bfeaff" stroke="${OL}" stroke-width="2.5"/><rect x="112" y="76" width="20" height="20" rx="3" fill="#bfeaff" stroke="${OL}" stroke-width="2.5"/><path d="M89 128V108a11 11 0 0 1 22 0V128Z" fill="#ffd23f" stroke="${OL}" stroke-width="2.5"/></svg><div class="vh">${heads(n)}</div></button>`};
-  v.innerHTML=`<div class="vbox">${VIL.ids.map(card).join('')}${nxt?`<button class="vc" data-v="${nxt}" aria-label="Criar outra vila"><svg viewBox="0 0 200 184" aria-hidden="true"><rect x="16" y="16" width="168" height="152" rx="22" fill="none" stroke="#a98fc4" stroke-width="5" stroke-dasharray="14 11"/><circle cx="100" cy="92" r="42" fill="#fff" stroke="${OL}" stroke-width="4"/><path d="M78 92H122M100 70V114" stroke="#ff5fa2" stroke-width="12" stroke-linecap="round"/></svg></button>`:''}<button class="vx" aria-label="Fechar"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9L31 31M31 9L9 31" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg></button></div>`;
-  v.classList.add('on');
+  v.innerHTML=`<div class="vbox">${VIL.ids.map(card).join('')}${nxt?`<button class="vc" data-v="${nxt}" aria-label="Criar outra vila"><svg viewBox="0 0 200 184" aria-hidden="true"><rect x="16" y="16" width="168" height="152" rx="22" fill="none" stroke="#a98fc4" stroke-width="5" stroke-dasharray="14 11"/><circle cx="100" cy="92" r="42" fill="#fff" stroke="${OL}" stroke-width="4"/><path d="M78 92H122M100 70V114" stroke="#ff5fa2" stroke-width="12" stroke-linecap="round"/></svg></button>`:''}${VX}<button class="vl" aria-label="Área dos adultos: segure por 3 segundos"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="22" fill="none" stroke="#e6d6f5" stroke-width="5"/><circle class="an" cx="25" cy="25" r="22" fill="none" stroke="#5fce6e" stroke-width="5" pathLength="100" transform="rotate(-90 25 25)"/><path d="M18 24V19a7 7 0 0 1 14 0V24" fill="none" stroke="${OL}" stroke-width="3.5"/><rect x="14.5" y="23" width="21" height="15" rx="4" fill="#ffd23f" stroke="${OL}" stroke-width="3"/></svg></button></div>`;
+  trava($('#iniV .vl'));v.classList.add('on');
   v.onclick=ev=>{const c=ev.target.closest('[data-v]');if(c){const n=+c.dataset.v;if(n!==VIL.cur){goVila(n);return}}else if(ev.target!==v&&!ev.target.closest('.vx'))return;v.classList.remove('on');sfx.pop()}}
 /* guarda a vila de agora e recarrega o jogo na outra */
 function goVila(n){clearTimeout(saveT);const V={cur:n,ids:VIL.ids.includes(n)?VIL.ids:[...VIL.ids,n].sort()};
