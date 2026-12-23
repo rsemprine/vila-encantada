@@ -288,6 +288,7 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 .ch.e{font-size:26px;padding:2px 10px}
 .shopt{position:absolute;right:-6%;top:4%;font-size:min(3.4vh,24px);line-height:1;background:#fff;border:3px solid #3b2a55;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center;pointer-events:none;animation:shb 1.6s ease-in-out infinite}
 @keyframes shb{50%{transform:translateY(-6px)}}
+.mala textarea{width:100%;height:110px;margin-top:10px;padding:10px;border:3px solid #e3d3f7;border-radius:16px;font:13px monospace;word-break:break-all;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}.mala .err{color:#c42f3b;min-height:1.3em}.mala .mres{font-size:24px;text-align:center}
 .shop{position:relative}.shop h2{display:flex;align-items:center;gap:10px;margin:0 56px 8px 0}
 .shop .sx{position:absolute;right:-6px;top:-6px;width:48px;height:48px;border-radius:50%;background:#f3e8ff;font-size:22px}
 .scoin{margin-left:auto;font:900 22px system-ui,sans-serif;background:#fff6c8;border-radius:20px;padding:5px 14px}
@@ -345,6 +346,7 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 <div id="mapTop">
   <div class="mtitle" id="mtitle">🗺️ Mapa da Vila</div>
   <button class="tbtn big" id="editB" style="background:#fff" aria-label="Modo obras">🔨<span>Obras</span></button>
+  <button class="tbtn big" id="malaB" style="background:#fff" aria-label="Mudança da vila">🧳</button>
   <div id="carry"><div class="mh" id="carryH"></div><span>Para onde vamos? Toque num lugar!</span><button id="carryX" aria-label="Cancelar">✖</button></div>
   <div style="flex:1"></div>
   <button class="tbtn" id="fs2" aria-label="Tela cheia" style="background:#fff">⛶</button>
@@ -522,7 +524,7 @@ rebuild();
 if(!S.strip){ // salas antigas (uma por tela) viram pedaços da cena do andar
   S.ents.forEach(e=>{const r=ROOM[e.scene];if(!r||!r.sid)return;const g=SCN[r.sid].rooms.find(q=>q.id===r.id);e.scene=r.sid;e.x=g.a+e.x*(g.b-g.a)});S.strip=1}
 if(ROOM[S.scene]&&ROOM[S.scene].sid)S.scene=ROOM[S.scene].sid;
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
+let saveT,mudando=false;const save=()=>{clearTimeout(saveT);if(mudando)return;saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 
 /* som */
 let ac;
@@ -2384,7 +2386,7 @@ $('#fs').onclick=()=>{try{const d=document.documentElement;if(!document.fullscre
 let hintT=setTimeout(hideHint,7000);
 function hideHint(){$('#hint').style.opacity=0;clearTimeout(hintT)}
 document.addEventListener('gesturestart',e=>e.preventDefault());
-document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('textarea,input'))e.preventDefault()});
 const ro=new ResizeObserver(()=>{if(!drag)render();if(document.body.classList.contains('mapon'))renderMap()});ro.observe(stage);
 /* mapa (vista 3/4, estilo maquete) */
 let carry=null;
@@ -3496,6 +3498,36 @@ $('#fixed').addEventListener('click',ev=>{const dr=ev.target.closest('.idoor');i
     openDoor(i);setCam((to.a+to.b)/2*W-SW/2,true);return}
   const p=ev.target.closest('.portal');if(!p)return;
   if(p.dataset.go)goRoom(p.dataset.go,{at:p.dataset.dir<0?'R':'L'});else if(p.dataset.lift)useLift(null)});
+/* levar a vila para outro endereço ou aparelho: a vila inteira vira um código para copiar e colar */
+const ANTES=KEY+'_antes';let malaCod='',malaNova=null;
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const viaStream=async(u,s)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+async function vilaCod(){const u=new TextEncoder().encode(JSON.stringify(S));
+  try{return'VILA1G:'+b64(await viaStream(u,new CompressionStream('gzip')))+':FIM'}catch(e){return'VILA1J:'+b64(u)+':FIM'}}
+async function vilaDeCod(t){const m=/VILA1([GJ]):([A-Za-z0-9+/=]+):FIM/.exec(String(t).replace(/\s+/g,''));if(!m)return null;
+  try{let u=unb64(m[2]);if(m[1]==='G')u=await viaStream(u,new DecompressionStream('gzip'));const n=JSON.parse(new TextDecoder().decode(u));
+    return n&&Array.isArray(n.ents)&&n.lots&&typeof n.lots==='object'&&n.scene?n:null}catch(e){return null}}
+const temAntes=()=>{try{return!!localStorage.getItem(ANTES)}catch(e){return false}};
+const malaX='<button class="sx" data-x aria-label="Fechar">✖</button>';
+function openMala(){sfx.pop();malaCod='';malaNova=null;vilaCod().then(c=>malaCod=c); // já deixa pronto: o iPad só copia na hora do toque
+  modal(`<div class="shop mala">${malaX}<h2>🧳 Mudança da vila</h2><div class="bgrid"><button class="bt" data-mala="levar"><b>📤</b>Levar esta vila</button><button class="bt" data-mala="trazer"><b>📥</b>Trazer uma vila</button></div>${temAntes()?'<div class="mrow"><button class="ch" data-mala="antes">↩️ Voltar para a vila de antes</button></div>':''}</div>`)}
+async function malaLevar(){let ok=false;if(!malaCod)malaCod=await vilaCod();try{await navigator.clipboard.writeText(malaCod);ok=true}catch(e){}
+  modal(`<div class="shop mala">${malaX}<h2>${ok?'✅ Vila copiada!':'📤 Copie este código'}</h2><p>${ok?'':'Toque no código, escolha <b>Copiar</b>. '}Agora abra o jogo no lugar novo, toque em 🧳 e em <b>Trazer uma vila</b>.</p><textarea readonly aria-label="Código da vila">${malaCod}</textarea></div>`);
+  const t=$('.mala textarea');t.onclick=()=>{t.focus();t.select();t.setSelectionRange(0,t.value.length)};ok?sfx.magic():t.onclick()}
+async function malaTrazer(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  const n=await vilaDeCod(t);if(n)return malaConf(n);
+  modal(`<div class="shop mala">${malaX}<h2>📥 Cole o código aqui</h2><textarea aria-label="Cole o código da vila"></textarea><p class="err"></p><div class="mrow"><button class="ch on" data-mala="colei">Continuar</button></div></div>`)}
+function malaConf(n){malaNova=n;const q=f=>n.ents.filter(f).length,c=Object.keys(n.lots).filter(k=>n.lots[k]&&HTYPES.has(n.lots[k].t)).length;
+  modal(`<div class="shop mala">${malaX}<h2>Trazer esta vila?</h2><p class="mres">🏠 ${c} &nbsp; 🧒 ${q(e=>e.t==='c'&&!e.npc)} &nbsp; 🐾 ${q(e=>e.t==='p')} &nbsp; 🪙 ${+n.coins||0}</p><p>Ela entra no lugar da vila que está aqui agora. A de agora fica guardada, e dá para voltar pelo 🧳.</p><div class="mrow"><button class="ch" data-x>Não</button><button class="ch on" data-mala="sim">Sim, trazer</button></div></div>`)}
+function malaTroca(nova){const atual=JSON.stringify(S);try{localStorage.setItem(ANTES,atual);localStorage.setItem(KEY,nova)}catch(e){
+    modal(`<div class="shop mala">${malaX}<h2>Não deu para guardar</h2><p>Este aparelho não deixou salvar a vila nova. Nada mudou aqui.</p></div>`);return}
+  mudando=true;clearTimeout(saveT);location.reload()}
+$('#malaB').onclick=openMala;
+$('#mcard').addEventListener('click',async ev=>{const b=ev.target.closest('[data-mala]');if(!b)return;const a=b.dataset.mala;
+  if(a==='levar')malaLevar();else if(a==='trazer')malaTrazer();
+  else if(a==='colei'){const n=await vilaDeCod($('.mala textarea').value);if(n)malaConf(n);else{sfx.boing();$('.mala .err').textContent='Esse código não está completo. Copie a vila de novo e cole tudo.'}}
+  else if(a==='sim'&&malaNova)malaTroca(JSON.stringify(malaNova));
+  else if(a==='antes')malaTroca(localStorage.getItem(ANTES))});
 S.ents=S.ents.filter(e=>e.t!=='f'||FD[e.k]);
 renderDrawer();render();if(S.view==='farm'&&PL[S.farmId])openFarm(S.farmId);else showMap(S.view==='map');countTurma();renderInv();
 }
