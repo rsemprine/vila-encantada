@@ -3287,7 +3287,8 @@ if(S.coins==null)S.coins=20;S.own=S.own||{};
 let farmId=null,ftool=null,fTick=null,fState={};
 const farmOf=id=>{S.farm=S.farm||{};const F=S.farm[id]=S.farm[id]||{p:{},pens:[]};if(!F.v2){F.v2=1;for(const k in F.p){const [i,j]=k.split(',').map(Number);if(fRes(i,j))delete F.p[k]}F.pens.forEach(q=>{q.j=Math.min(q.j,FR-PS);if(q.i<3&&q.j<2)q.i=3})}return F};
 const fsvg=$('#fsvg');
-const sCost=k=>SEEDS[k].c||(S.coins<2?0:1);
+/* sem moedas, vale uma cenoura grátis por vez: a próxima só depois de colher essa */
+const sCost=k=>SEEDS[k].c||(S.coins<1&&!Object.values(farmOf(farmId).p).some(q=>q.s&&q.gr)?0:1);
 const prog=pl=>Math.min(1,(Date.now()-pl.t)/1000/SEEDS[pl.s].t);
 const stg=pl=>!pl||!pl.s?'x':(p=>p>=1?'r':p<.35?'a':'b')(prog(pl));
 const prReady=a=>(Date.now()-a.t)/1000>=FBICHOS[a.k].t;
@@ -3418,8 +3419,8 @@ function tileTap(i,j){const F=farmOf(farmId),k=i+','+j,pl=F.p[k],pi=penAt(F,i,j)
     fWig(`[data-pen="${pi}"]`);return}
   if(ftool==='tirar'){if(pl){delete F.p[k];sfx.trash();renderFarm();save()}return}
   if(pl&&stg(pl)==='r'){const sd=SEEDS[pl.s];F.p[k]={s:null};sfx.yum();fCoins(x,y,sd.g);renderFarm();return}
-  if(SEEDS[ftool]){if(pl&&pl.s){fWig(`[data-t="${k}"]`);return}const sd=SEEDS[ftool];if(!fPay(sCost(ftool)))return;
-    F.p[k]={s:ftool,t:Date.now()};sfx.drop();renderFarm();save();return}
+  if(SEEDS[ftool]){if(pl&&pl.s){fWig(`[data-t="${k}"]`);return}const c=sCost(ftool);if(!fPay(c))return;
+    F.p[k]={s:ftool,t:Date.now()};if(!c)F.p[k].gr=1;sfx.drop();renderFarm();save();return}
   if(ftool==='cerca'){let a=Math.max(0,Math.min(i-1,FC-PS)),b=Math.max(0,Math.min(j-1,FR-PS)),cs=[];for(let u=a;u<a+PS;u++)for(let v=b;v<b+PS;v++)cs.push([u,v]);
     const free=cs.every(([u,v])=>!fRes(u,v)&&penAt(F,u,v)<0&&!(F.p[u+','+v]&&F.p[u+','+v].s));
     if(!free){fWig(`[data-t="${k}"]`);sfx.boing();return}
