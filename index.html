@@ -329,6 +329,22 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 #ini .bw{animation:bw .28s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bw{to{transform:scaleX(.45)}}
 .inist{position:absolute;left:50%;top:53%;width:44px;height:44px;margin:-22px;pointer-events:none}
 #ini.go{pointer-events:none;animation:iniGo .6s .25s ease-in forwards}@keyframes iniGo{to{transform:scale(1.5);opacity:0}}
+#iniL{pointer-events:none}
+#ini .astro{cursor:pointer}
+#iniF{position:absolute;left:0;top:0;width:100%;height:max(11vh,9vw);pointer-events:none}
+.luz{animation:luz 1.6s steps(1) infinite}@keyframes luz{50%{opacity:.35}}
+.neve{animation:neve linear infinite}@keyframes neve{from{transform:translate(0,calc(-30px - var(--y)))}50%{transform:translate(26px,calc(400px - var(--y)))}to{transform:translate(-8px,calc(840px - var(--y)))}}
+.fogo{animation:fogo .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes fogo{to{transform:scale(.88,1.1)}}
+.inib{position:absolute;top:max(12px,env(safe-area-inset-top));width:min(76px,14vw);aspect-ratio:1;padding:0;border-radius:50%;background:#fff;box-shadow:var(--shadow);border:3px solid #5b3b5e;display:grid;place-items:center}
+.inib:active{transform:scale(.9)}.inib svg{width:74%;height:74%;overflow:visible}
+#iniC{left:max(12px,env(safe-area-inset-left))}#iniS{right:max(12px,env(safe-area-inset-right))}
+#iniV{position:absolute;inset:0;background:rgba(59,42,85,.5);display:none;place-items:center}#iniV.on{display:grid}
+.vbox{position:relative;background:#fff8fc;border:4px solid #5b3b5e;border-radius:34px;padding:min(3.4vh,24px);display:grid;grid-template-columns:1fr 1fr;gap:min(2.4vh,18px);animation:pop .3s}
+.vc{--c:min(36vh,38vw);position:relative;width:var(--c);height:calc(var(--c)*.92);padding:0;border-radius:26px;background:#dff3ff;border:4px solid #d9c9ea;overflow:hidden}
+.vc.on{border-color:#ffcf2e;box-shadow:0 0 0 5px #ffcf2e}.vc:active{transform:scale(.95)}
+.vc>svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.vc .vh{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;gap:2%}.vc .vh svg{width:30%;height:auto;aspect-ratio:1;background:#fff;border-radius:50%;border:3px solid #5b3b5e;overflow:hidden}
+.vx{position:absolute;right:-20px;top:-20px;width:58px;height:58px;padding:0;border-radius:50%;background:#ff5f5f;border:4px solid #5b3b5e}.vx svg{width:60%;height:60%;display:block;margin:auto}
 @media(prefers-reduced-motion:reduce){#ini *{animation:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -479,7 +495,11 @@ const DOLL={skin:'#f7c9a0',hairS:'longo',hairC:'#6b3e1f',eye:'#6b3e1f',top:'#ff5
 function wearSVG(k,id,c,small){const w={...(c||DOLL),st:'',[WF[k]]:id};delete w.npc;if(k==='o'&&w.botS&&SWIM.has(w.botS))w.botS='calca';
   return charSVG(w).replace('viewBox="0 0 100 200"',k==='o'?(small?'viewBox="-8 88 116 104"':'viewBox="0 0 100 200"'):'viewBox="-6 -6 112 '+(id==='colar'?126:110)+'"')}
 const EYES=['#6b3e1f','#3b2a55','#3a7bd5','#3fae6a','#8b5cf6','#c0573c'];
-const KEY='vilaEncantada_v1';
+/* cada criança pode ter a sua vila (até 4 no mesmo aparelho); a vila 1 é o save de sempre */
+const VKEY='vilaEncantada_vilas',vKey=n=>'vilaEncantada_v1'+(n===1?'':'_'+n);
+let VIL;try{VIL=JSON.parse(localStorage.getItem(VKEY))}catch(e){}
+if(!VIL||!Array.isArray(VIL.ids)||!VIL.ids.includes(VIL.cur))VIL={cur:1,ids:[1]};
+const KEY=vKey(VIL.cur);
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),trash=$('#trash');
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -551,8 +571,8 @@ if(ROOM[S.scene]&&ROOM[S.scene].sid)S.scene=ROOM[S.scene].sid;
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 
 /* som */
-let ac;
-function tone(f1,f2,d=.15,type='sine',v=.12,delay=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+let ac,mudo=false;try{mudo=localStorage.getItem('vilaEncantada_mudo')==='1'}catch(e){}
+function tone(f1,f2,d=.15,type='sine',v=.12,delay=0){if(mudo)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const sfx={pop:()=>tone(400,900,.12),grab:()=>tone(600,700,.06,'triangle',.08),drop:()=>tone(500,250,.12,'triangle'),
   yum:()=>{tone(500,700,.1);tone(500,700,.1,'sine',.12,.15);tone(700,1000,.15,'sine',.12,.3)},
   boing:()=>tone(200,800,.25,'square',.05),trash:()=>tone(800,100,.3,'sawtooth',.06),
@@ -3527,7 +3547,61 @@ S.ents=S.ents.filter(e=>e.t!=='f'||FD[e.k]);
 renderDrawer();render();if(S.view==='farm'&&PL[S.farmId])openFarm(S.farmId);else showMap(S.view==='map');countTurma();renderInv();
 /* ===== tela inicial: o título, a turma esperando e o botão de jogar ===== */
 const ini=$('#ini'),INIREST=[...document.body.children].filter(e=>e!==ini&&e.tagName!=='SCRIPT');
-function drawIni(){
+/* dia e noite: segue o relógio, e tocar no sol/lua troca */
+let noiteF=null;
+const isNoite=()=>{if(noiteF!==null)return noiteF;const h=new Date().getHours();return h>=18||h<6};
+/* enfeites de época: Natal (dezembro até 6 de janeiro) e festa junina (junho e julho) */
+const epoca=(d=new Date())=>{const m=d.getMonth()+1;return m===12||(m===1&&d.getDate()<=6)?'natal':m===6||m===7?'junina':''};
+/* escurece as cores do desenho e acende as janelas */
+const JAN=new Set(['bfeaff','cdf0ff','9fe3ff']);
+const noct=g=>g.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi,(_,h)=>{h=h.toLowerCase();if(h.length===3)h=[...h].map(c=>c+c).join('');if(JAN.has(h))return '#ffe27a';
+  const n=parseInt(h,16),mx=(a,b)=>Math.round(a*.5+b*.5).toString(16).padStart(2,'0');return '#'+mx(n>>16,36)+mx(n>>8&255,34)+mx(n&255,98)});
+const NEVE={'8fd96b':'eef6ff','a8e08a':'dbe9fb','79c257':'cfe0f5','a6e07a':'f7fbff','f8dccb':'fbeee6'};
+const neveChao=g=>g.replace(/#(8fd96b|a8e08a|79c257|a6e07a|f8dccb)\b/gi,(_,h)=>'#'+NEVE[h.toLowerCase()]);
+function ceuNoite(){let g=`<defs><linearGradient id="inisn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23235e"/><stop offset="1" stop-color="#7a5bb0"/></linearGradient></defs><rect x="-400" width="2000" height="560" fill="url(#inisn)"/>`;
+  let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(let i=0;i<70;i++){const x=R()*1200,y=R()*400,r=1.5+R()*2.6;g+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff6d0"${i%3?'':` class="tw" style="animation-delay:-${(R()*2).toFixed(1)}s"`}/>`}
+  return g+`<g class="astro"><circle cx="600" cy="330" r="185" fill="#fff6d0" opacity=".16"/><circle cx="600" cy="330" r="140" fill="#fff3c4"/>${[[520,300,20],[560,245,13],[650,235,18],[690,320,14],[505,370,12]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#efdc9f"/>`).join('')}</g>`}
+const LUZC=['#ff5f5f','#ffe14d','#5fce6e','#4cc3e0','#ff8fc8'];
+/* lampadinhas num fio que balança de (x1,y1) até (x2,y2) */
+function fioLuz(x1,y1,x2,y2,q,n,r=6){let g=`<path d="M${x1} ${y1}Q${(x1+x2)/2} ${(y1+y2)/2+q*2} ${x2} ${y2}" fill="none" stroke="${OL}" stroke-width="2.5"/>`;
+  for(let i=0;i<=n;i++){const t=i/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t+q*4*t*(1-t),c=LUZC[i%5];g+=`<g class="luz" style="animation-delay:-${(i%2*.8).toFixed(1)}s"><circle cx="${x.toFixed(1)}" cy="${(y+r).toFixed(1)}" r="${r*1.9}" fill="${c}" opacity=".3"/><circle cx="${x.toFixed(1)}" cy="${(y+r).toFixed(1)}" r="${r}" fill="${c}" stroke="${OL}" stroke-width="1.8"/></g>`}return g}
+function bandeiras(x1,y1,x2,y2,q,n,w=22){let g=`<path d="M${x1} ${y1}Q${(x1+x2)/2} ${(y1+y2)/2+q*2} ${x2} ${y2}" fill="none" stroke="${OL}" stroke-width="2.5"/>`;
+  for(let i=0;i<n;i++){const t=(i+.5)/n,x=x1+(x2-x1)*t,y=y1+(y2-y1)*t+q*4*t*(1-t),h=w*1.35;g+=`<path d="M${(x-w/2).toFixed(1)} ${y.toFixed(1)}h${w}v${h}l${-w/2} ${-w*.4}l${-w/2} ${w*.4}Z" fill="${LUZC[i%5]}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/>`}return g}
+const varal=ep=>ep==='natal'?[0,1,2,3].map(i=>fioLuz(i*300,6,i*300+300,6,26,8,8)).join(''):ep==='junina'?[0,1,2].map(i=>bandeiras(i*400,2,i*400+400,2,24,11,24)).join(''):'';
+function enfeite(ep,nt){let g='';
+  if(ep==='natal'){
+    /* luzinhas no beiral da casa e no castelo */
+    g+=fioLuz(833,502,1029,502,9,9,5)+fioLuz(220,508,356,508,8,7,5);
+    /* pinheiro de Natal com bolas, estrela e presentes */
+    const f=nt?'#2f8f5a':'#3fae6a',d=nt?'#237048':'#2f9159';
+    g+=`<g transform="translate(722 668) scale(1.12)"><ellipse rx="62" ry="13" fill="rgba(60,40,70,.18)"/><rect x="-10" y="-26" width="20" height="26" fill="#a8674a" stroke="${OL}" stroke-width="3"/>
+      ${[[58,-22,-86],[46,-66,-122],[33,-104,-156]].map(([w,y,t],i)=>`<path d="M0 ${t}L${w} ${y}Q${w*.66} ${y+11} ${w*.33} ${y+2}Q0 ${y+13} ${-w*.33} ${y+2}Q${-w*.66} ${y+11} ${-w} ${y}Z" fill="${i%2?d:f}" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>`).join('')}
+      ${[[-34,-32],[0,-28],[32,-34],[-20,-58],[18,-60],[-24,-76],[8,-82],[24,-74],[-10,-104],[12,-112],[-2,-132]].map(([x,y],i)=>`<circle class="luz" style="animation-delay:-${i%2*.8}s" cx="${x}" cy="${y}" r="6" fill="${LUZC[i%5]}" stroke="${OL}" stroke-width="1.6"/>`).join('')}
+      <g class="tw">${STAR(0,-160,18,'#ffe14d')}</g>
+      ${[[-52,30,24,'#ff5fa2','#ffe14d'],[28,34,26,'#4cc3e0','#fff']].map(([x,w,h,c,l])=>`<rect x="${x}" y="${-h+8}" width="${w}" height="${h}" rx="3" fill="${c}" stroke="${OL}" stroke-width="2.5"/><path d="M${x+w/2} ${-h+8}V8" stroke="${l}" stroke-width="5"/><path d="M${x+w/2} ${-h+8}q-12 -12 -11 -2q1 4 11 2q12 -12 11 -2q-1 4 -11 2" fill="${l}" stroke="${OL}" stroke-width="2"/>`).join('')}</g>`;
+    let sd=5;const R=()=>(sd=sd*16807%2147483647)/2147483647;
+    g+='<g pointer-events="none">';for(let i=0;i<44;i++){const t=7+R()*7,y=Math.round(R()*800);g+=`<circle class="neve" style="--y:${y}px;animation-duration:${t.toFixed(1)}s;animation-delay:-${(R()*t).toFixed(1)}s" cx="${(R()*1200).toFixed(0)}" cy="${y}" r="${(3+R()*5).toFixed(1)}" fill="#fff" opacity=".92"/>`}g+='</g>'}
+  if(ep==='junina')g+=bandeiras(448,470,833,505,16,9,20)+`<g transform="translate(752 676)"><circle cy="-34" r="${nt?95:62}" fill="#ffb84d" opacity=".28"/><g class="fogo"><path d="M0 -92C10 -66 38 -56 32 -22Q26 0 0 0Q-28 0 -32 -24C-34 -44 -16 -48 -14 -68C-6 -62 -4 -78 0 -92Z" fill="#ff7a3c" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/><path d="M2 -54C8 -40 20 -34 17 -16Q12 -3 0 -3Q-15 -3 -17 -17C-16 -30 -2 -34 2 -54Z" fill="#ffe14d"/></g>${[[-1,24],[1,-24]].map(([k,r])=>`<rect x="-42" y="-9" width="84" height="16" rx="8" fill="#a8674a" stroke="${OL}" stroke-width="3" transform="rotate(${r*.6})"/>`).join('')}</g>`;
+  return g}
+/* som ligado / desligado */
+function iniSom(){const b=$('#iniS');b.setAttribute('aria-label',mudo?'Ligar o som':'Desligar o som');b.setAttribute('aria-pressed',mudo);
+  b.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 23H18L33 10V50L18 37H8Z" fill="${mudo?'#d5cbe0':'#ff8fc8'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>${mudo?`<path d="M42 23L55 37M55 23L42 37" stroke="#ff5f5f" stroke-width="6" stroke-linecap="round"/>`:`<path d="M41 22Q47 30 41 38M48 15Q58 30 48 45" stroke="${OL}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`}</svg>`}
+/* escolher a vila: cada uma tem a casinha de uma cor e o rosto dos seus bonecos */
+const vCor=n=>TYPES.casa.colors[[0,1,3,4][(n-1)%4]];
+const vCasa=n=>{const [w,r]=vCor(n);return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="11" y="27" width="38" height="28" rx="3" fill="${w}" stroke="${OL}" stroke-width="4"/><path d="M4 30L30 6L56 30Z" fill="${r}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><path d="M24 55V43a6 6 0 0 1 12 0V55Z" fill="#ffd23f" stroke="${OL}" stroke-width="3.5"/></svg>`};
+function openVilas(){const v=$('#iniV'),nxt=[1,2,3,4].find(n=>!VIL.ids.includes(n));
+  const heads=n=>{let o=S;if(n!==VIL.cur){try{o=JSON.parse(localStorage.getItem(vKey(n)))}catch(e){o=null}}return (o&&o.ents||[]).filter(e=>e.t==='c'&&!e.npc).slice(0,3).map(c=>headSVG({...c,id:'v'})).join('')};
+  const card=n=>{const [w,r]=vCor(n);return `<button class="vc${n===VIL.cur?' on':''}" data-v="${n}" aria-label="Vila ${n}"><svg viewBox="0 0 200 184" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect y="-40" width="200" height="224" fill="${shade(w,.45)}"/><circle cx="168" cy="30" r="17" fill="#ffd36b"/><path d="M-5 122Q50 100 100 114T205 112V190H-5Z" fill="#8fd96b" stroke="${OL}" stroke-width="3"/><rect x="58" y="62" width="84" height="66" rx="4" fill="${w}" stroke="${OL}" stroke-width="3.5"/><path d="M44 66L100 18L156 66Z" fill="${r}" stroke="${OL}" stroke-width="3.5" stroke-linejoin="round"/><rect x="68" y="76" width="20" height="20" rx="3" fill="#bfeaff" stroke="${OL}" stroke-width="2.5"/><rect x="112" y="76" width="20" height="20" rx="3" fill="#bfeaff" stroke="${OL}" stroke-width="2.5"/><path d="M89 128V108a11 11 0 0 1 22 0V128Z" fill="#ffd23f" stroke="${OL}" stroke-width="2.5"/></svg><div class="vh">${heads(n)}</div></button>`};
+  v.innerHTML=`<div class="vbox">${VIL.ids.map(card).join('')}${nxt?`<button class="vc" data-v="${nxt}" aria-label="Criar outra vila"><svg viewBox="0 0 200 184" aria-hidden="true"><rect x="16" y="16" width="168" height="152" rx="22" fill="none" stroke="#a98fc4" stroke-width="5" stroke-dasharray="14 11"/><circle cx="100" cy="92" r="42" fill="#fff" stroke="${OL}" stroke-width="4"/><path d="M78 92H122M100 70V114" stroke="#ff5fa2" stroke-width="12" stroke-linecap="round"/></svg></button>`:''}<button class="vx" aria-label="Fechar"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9L31 31M31 9L9 31" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg></button></div>`;
+  v.classList.add('on');
+  v.onclick=ev=>{const c=ev.target.closest('[data-v]');if(c){const n=+c.dataset.v;if(n!==VIL.cur){goVila(n);return}}else if(ev.target!==v&&!ev.target.closest('.vx'))return;v.classList.remove('on');sfx.pop()}}
+/* guarda a vila de agora e recarrega o jogo na outra */
+function goVila(n){clearTimeout(saveT);const V={cur:n,ids:VIL.ids.includes(n)?VIL.ids:[...VIL.ids,n].sort()};
+  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(VKEY,JSON.stringify(V))}catch(e){sfx.boing();return}
+  sfx.magic();setTimeout(()=>location.reload(),350)}
+function iniBg(){
+  const nt=isNoite(),ep=epoca();
   const bld=(t,X,Y,s,c)=>{const T=TYPES[t],k=c||(T.colors&&T.colors[0]);DO=0;
     return `<g transform="translate(${X} ${Y-Y0*s}) scale(${s})">${(DRAW[T.draw]||DRAW.generic)(0,{...T,id:'ini',type:t,wall:k?k[0]:T.wall,roof:k?k[1]:T.roof},FW,FW).g}</g>`};
   const tr=(X,Y,s,c)=>`<g transform="translate(${X} ${Y-Y0*s}) scale(${s})">${tree(0,0,1,c)}</g>`,
@@ -3535,18 +3609,23 @@ function drawIni(){
     fl=(x,y,c)=>`<path d="M${x} ${y}v-15" stroke="#4fa83a" stroke-width="3.5"/>${[0,72,144,216,288].map(a=>`<circle cx="${(x+7*Math.sin(a*Math.PI/180)).toFixed(1)}" cy="${(y-21-7*Math.cos(a*Math.PI/180)).toFixed(1)}" r="5.5" fill="${c}" stroke="${OL}" stroke-width="1.5"/>`).join('')}<circle cx="${x}" cy="${y-21}" r="4.5" fill="#ffe14d"/>`,
     bf=(x,y,c,d)=>`<g transform="translate(${x} ${y})"><g class="bf" style="animation-delay:-${d}s"><g class="bw"><path d="M0 0C-6 -18 -26 -18 -22 -3C-20 5 -8 5 0 2C-14 6 -14 18 -5 15Q0 12 0 2Q0 12 5 15C14 18 14 6 0 2C8 5 20 5 22 -3C26 -18 6 -18 0 0Z" fill="${c}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/></g><path d="M0 -4V11" stroke="${OL}" stroke-width="4" stroke-linecap="round"/></g></g>`;
   let g=`<defs><linearGradient id="inisk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fbe"/><stop offset="1" stop-color="#ffe9d0"/></linearGradient></defs>
-    <rect x="-400" y="-1200" width="2000" height="1700" fill="#ff9fbe"/><rect x="-400" width="2000" height="480" fill="url(#inisk)"/>
+    ${nt?'':`<rect x="-400" width="2000" height="480" fill="url(#inisk)"/>
     <g class="rays"><circle cx="600" cy="330" r="900" fill="none"/>${Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,b=a+.2,f=(t,r)=>(600+Math.cos(t)*r).toFixed(1)+' '+(330+Math.sin(t)*r).toFixed(1);return `<path d="M600 330L${f(a,900)}L${f(b,900)}Z" fill="#fff6c8" opacity=".32"/>`}).join('')}</g>
-    <circle cx="600" cy="330" r="190" fill="#fff1b8" opacity=".6"/><circle cx="600" cy="330" r="145" fill="#ffd36b"/>
+    <g class="astro"><circle cx="600" cy="330" r="190" fill="#fff1b8" opacity=".6"/><circle cx="600" cy="330" r="145" fill="#ffd36b"/></g>`}
     ${cl(110,190,.9,4)}${cl(940,150,1,12)}${cl(330,60,.6,17)}${cl(790,40,.55,8)}`;
   g+=`<path d="M-400 470Q-200 380 0 440T340 430T640 440T960 425T1240 440T1600 420V820H-400Z" fill="#a8e08a" stroke="${OL}" stroke-width="3"/>`;
   g+=[[30,462],[95,452],[1120,452],[1185,460],[470,452],[735,452]].map(([x,y],i)=>tr(x,y,.55,i%2?'#6cbf55':'#58ad48')).join('');
   g+=bld('padaria',700,502,.5);
   g+=`<path d="M-400 520Q0 470 600 500T1600 510V820H-400Z" fill="#8fd96b" stroke="${OL}" stroke-width="3"/>`;
   g+=`<path d="M575 499C560 560 690 590 610 650C560 690 430 740 400 820H800C790 740 700 700 720 640C745 575 610 560 622 500Z" fill="#f8dccb" stroke="${OL}" stroke-width="3"/>`;
-  g+=bld('castelo',85,668,1)+bld('casa',745,668,1,TYPES.casa.colors[0])+tr(60,690,1,'#5fb544')+tr(1150,690,1.05,'#6cc04a');
+  g+=bld('castelo',85,668,1)+bld('casa',745,668,1,vCor(VIL.cur))+tr(60,690,1,'#5fb544')+tr(1150,690,1.05,'#6cc04a');
   g+=[[250,712,'#ff8fc8'],[290,730,'#fff'],[330,708,'#b07bff'],[860,712,'#fff'],[900,730,'#ff9f43'],[945,710,'#ff8fc8'],[120,745,'#ff9f43'],[180,770,'#b07bff'],[1020,750,'#b07bff'],[1090,772,'#ff8fc8'],[40,775,'#fff'],[1160,740,'#fff']].map(a=>fl(...a)).join('');
-  g+=bf(330,560,'#ffe14d',0)+bf(690,600,'#b07bff',5);
+  if(!nt&&ep!=='natal')g+=bf(330,560,'#ffe14d',0)+bf(690,600,'#b07bff',5);
+  if(ep==='natal')g=neveChao(g);
+  if(nt)g=ceuNoite()+noct(g);
+  g+=enfeite(ep,nt);
+  $('#ini .bg').innerHTML=g;$('#iniF').innerHTML=varal(ep)}
+function drawIni(){
   const LC=['#ff5fa2','#ff9f43','#ffcf2e','#5fce6e','#3fb8e8','#a56bff'],
     word=(t,id,sz,o)=>{const tp=(at,inner)=>`<text font-size="${sz}" font-weight="800" text-anchor="middle" stroke-linejoin="round" ${at}><textPath href="#${id}" startOffset="50%">${inner}</textPath></text>`;
       return `<g transform="translate(0 9)" opacity=".28">${tp(`fill="${OL}" stroke="${OL}" stroke-width="34"`,t)}</g>`+tp(`fill="${OL}" stroke="${OL}" stroke-width="32"`,t)+tp('fill="#fff" stroke="#fff" stroke-width="18"',t)+tp('',[...t].map((c,i)=>`<tspan fill="${LC[(i+o)%6]}">${c}</tspan>`).join(''))},
@@ -3558,11 +3637,16 @@ function drawIni(){
   /* a turma da criança: até 4 amigos e 2 pets, com os pets no meio deles */
   const cs=S.ents.filter(e=>e.t==='c'&&!e.npc).slice(0,4),ps=S.ents.filter(e=>e.t==='p'&&!e.npc).slice(0,2),L=[...cs];
   ps.forEach((p,i)=>L.splice(i?L.length-1:1,0,p));
-  ini.innerHTML=`<svg class="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${g}</svg><div id="iniT">${L.map((c,i)=>`<div class="${c.t==='p'?'pt':''}" data-i="${i}" style="animation-delay:-${(i*.7).toFixed(1)}s">${avSVG({...c,st:'',yum:0})}</div>`).join('')}</div><div id="iniL">${logo}</div><button id="iniP" aria-label="Jogar">${play}</button>`;
+  ini.innerHTML=`<svg class="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="iniF" viewBox="0 0 1200 110" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div id="iniT">${L.map((c,i)=>`<div class="${c.t==='p'?'pt':''}" data-i="${i}" style="animation-delay:-${(i*.7).toFixed(1)}s">${avSVG({...c,st:'',yum:0})}</div>`).join('')}</div><div id="iniL">${logo}</div><button id="iniP" aria-label="Jogar">${play}</button><button class="inib" id="iniC" aria-label="Escolher a vila">${vCasa(VIL.cur)}</button><button class="inib" id="iniS"></button><div id="iniV"></div>`;
+  iniBg();iniSom();
   /* tocar num boneco: ele dá um pulinho */
   $('#iniT').onclick=ev=>{const d=ev.target.closest('[data-i]');if(!d)return;const i=+d.dataset.i;tone(420+i*90,820+i*90,.16);
     d.firstElementChild.animate([{transform:'none'},{transform:'translateY(-22%) scale(.96,1.05)'},{transform:'none'},{transform:'translateY(-8%)'},{transform:'none'}],{duration:650,easing:'ease-out'})};
-  $('#iniP').onclick=leaveIni}
+  $('#iniP').onclick=leaveIni;
+  $('#iniC').onclick=()=>{sfx.pop();openVilas()};
+  $('#iniS').onclick=()=>{mudo=!mudo;try{localStorage.setItem('vilaEncantada_mudo',mudo?'1':'0')}catch(e){}iniSom();sfx.pop()};
+  /* tocar no sol ou na lua troca o dia pela noite */
+  $('#ini .bg').onclick=ev=>{if(!ev.target.closest('.astro'))return;noiteF=!isNoite();sfx.sun();iniBg();$('#ini .bg').animate([{opacity:.2},{opacity:1}],{duration:450})}}
 /* sai da tela inicial (quando houver login, ele entra aqui, antes de abrir o jogo) */
 function leaveIni(){if(ini.classList.contains('go'))return;sfx.magic();setTimeout(sfx.door,260);
   for(let i=0;i<12;i++){const d=document.createElement('div'),a=i*Math.PI/6,r=Math.min(innerWidth,innerHeight)*.42;d.className='inist';d.innerHTML=`<svg viewBox="-22 -22 44 44">${STAR(0,0,18,['#ffe14d','#ff8fc8','#7ad7f0'][i%3])}</svg>`;ini.appendChild(d);
@@ -3571,6 +3655,7 @@ function leaveIni(){if(ini.classList.contains('go'))return;sfx.magic();setTimeou
 let iniT;
 function openIni(){clearTimeout(iniT);ini.classList.remove('go');INIREST.forEach(e=>e.inert=true);document.body.prepend(ini);drawIni()}
 $('#sairB').onclick=()=>{carry=null;renderMap();sfx.door();openIni();ini.animate([{opacity:0},{opacity:1}],{duration:300})};
+try{if(!localStorage.getItem(KEY))save()}catch(e){}
 openIni();
 }
 </script>
