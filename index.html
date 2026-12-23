@@ -306,6 +306,30 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 .sc.on{background:#ffe14d;transform:scale(1.07)}.sc.own b{color:#2f9e7a}.sc.poor .pic{opacity:.5}
 .ch.pk{width:62px;height:62px;padding:2px;border-radius:16px;display:grid;place-items:center;font-size:22px}.ch.pk svg{width:100%;height:100%}
 .ic.wr.on{background:#ffe14d}
+/* tela inicial */
+#ini{position:fixed;inset:0;z-index:100000;overflow:hidden;background:linear-gradient(#ff9fbe,#ffc9c0 45%,#8fd96b 60%);touch-action:none;user-select:none;-webkit-user-select:none}
+#ini>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+#ini .rays{animation:sunspin2 90s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes sunspin2{to{transform:rotate(360deg)}}
+#iniL{position:absolute;left:50%;top:max(2vh,env(safe-area-inset-top));width:min(92vw,84vh);transform:translateX(-50%)}
+#iniL svg{display:block;width:100%;overflow:visible;animation:iniL .8s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes iniL{from{transform:translateY(-60%) scale(.5);opacity:0}}
+#ini .tw{animation:tw 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tw{50%{transform:scale(.45) rotate(35deg);opacity:.5}}
+#iniP{position:absolute;left:50%;top:53%;width:min(25vh,34vw);aspect-ratio:1;margin:0;padding:0;transform:translate(-50%,-50%);border-radius:50%}
+#iniP svg{display:block;width:100%;height:100%;overflow:visible;animation:iniP 1.5s ease-in-out infinite}
+#iniP:active svg{animation:none;transform:scale(.92)}
+@keyframes iniP{50%{transform:scale(1.07)}}
+#iniT{position:absolute;left:0;right:0;bottom:max(2.5vh,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:min(1.5vh,1.2vw);--h:min(30vh,31vw);pointer-events:none}
+#iniT div{height:var(--h);width:calc(var(--h)*.5);cursor:pointer;pointer-events:auto;transform-origin:50% 100%;animation:iniT 2.2s ease-in-out infinite}
+#iniT div.pt{height:calc(var(--h)*.42);width:calc(var(--h)*.42)}
+#iniT svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 0 rgba(59,42,85,.18))}
+@keyframes iniT{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg) scaleY(1.02)}}
+#ini .bf{animation:bf 11s ease-in-out infinite}@keyframes bf{25%{transform:translate(120px,-60px)}50%{transform:translate(230px,20px)}75%{transform:translate(90px,50px)}}
+#ini .bw{animation:bw .28s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bw{to{transform:scaleX(.45)}}
+.inist{position:absolute;left:50%;top:53%;width:44px;height:44px;margin:-22px;pointer-events:none}
+#ini.go{pointer-events:none;animation:iniGo .6s .25s ease-in forwards}@keyframes iniGo{to{transform:scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){#ini *{animation:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -315,6 +339,7 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
+<div id="ini"></div>
 <div id="app">
   <div id="top">
     <button class="tbtn big" id="mapBtn" aria-label="Mapa">🗺️<span>Mapa</span></button>
@@ -3499,6 +3524,50 @@ $('#fixed').addEventListener('click',ev=>{const dr=ev.target.closest('.idoor');i
   if(p.dataset.go)goRoom(p.dataset.go,{at:p.dataset.dir<0?'R':'L'});else if(p.dataset.lift)useLift(null)});
 S.ents=S.ents.filter(e=>e.t!=='f'||FD[e.k]);
 renderDrawer();render();if(S.view==='farm'&&PL[S.farmId])openFarm(S.farmId);else showMap(S.view==='map');countTurma();renderInv();
+/* ===== tela inicial: o título, a turma esperando e o botão de jogar ===== */
+const ini=$('#ini'),INIREST=[...document.body.children].filter(e=>e!==ini&&e.tagName!=='SCRIPT');
+function drawIni(){
+  const bld=(t,X,Y,s,c)=>{const T=TYPES[t],k=c||(T.colors&&T.colors[0]);DO=0;
+    return `<g transform="translate(${X} ${Y-Y0*s}) scale(${s})">${(DRAW[T.draw]||DRAW.generic)(0,{...T,id:'ini',type:t,wall:k?k[0]:T.wall,roof:k?k[1]:T.roof},FW,FW).g}</g>`};
+  const tr=(X,Y,s,c)=>`<g transform="translate(${X} ${Y-Y0*s}) scale(${s})">${tree(0,0,1,c)}</g>`,
+    cl=(x,y,s,d)=>`<g class="cl" style="animation-delay:-${d}s"><g transform="translate(${x} ${y}) scale(${s})">${[[0,0,46],[40,-18,40],[80,0,44],[40,10,46]].map(([a,b,r])=>`<circle cx="${a}" cy="${b}" r="${r}" fill="#fff"/>`).join('')}<rect x="-40" y="12" width="168" height="34" rx="17" fill="#ffe3ec"/></g></g>`,
+    fl=(x,y,c)=>`<path d="M${x} ${y}v-15" stroke="#4fa83a" stroke-width="3.5"/>${[0,72,144,216,288].map(a=>`<circle cx="${(x+7*Math.sin(a*Math.PI/180)).toFixed(1)}" cy="${(y-21-7*Math.cos(a*Math.PI/180)).toFixed(1)}" r="5.5" fill="${c}" stroke="${OL}" stroke-width="1.5"/>`).join('')}<circle cx="${x}" cy="${y-21}" r="4.5" fill="#ffe14d"/>`,
+    bf=(x,y,c,d)=>`<g transform="translate(${x} ${y})"><g class="bf" style="animation-delay:-${d}s"><g class="bw"><path d="M0 0C-6 -18 -26 -18 -22 -3C-20 5 -8 5 0 2C-14 6 -14 18 -5 15Q0 12 0 2Q0 12 5 15C14 18 14 6 0 2C8 5 20 5 22 -3C26 -18 6 -18 0 0Z" fill="${c}" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/></g><path d="M0 -4V11" stroke="${OL}" stroke-width="4" stroke-linecap="round"/></g></g>`;
+  let g=`<defs><linearGradient id="inisk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fbe"/><stop offset="1" stop-color="#ffe9d0"/></linearGradient></defs>
+    <rect x="-400" y="-1200" width="2000" height="1700" fill="#ff9fbe"/><rect x="-400" width="2000" height="480" fill="url(#inisk)"/>
+    <g class="rays"><circle cx="600" cy="330" r="900" fill="none"/>${Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,b=a+.2,f=(t,r)=>(600+Math.cos(t)*r).toFixed(1)+' '+(330+Math.sin(t)*r).toFixed(1);return `<path d="M600 330L${f(a,900)}L${f(b,900)}Z" fill="#fff6c8" opacity=".32"/>`}).join('')}</g>
+    <circle cx="600" cy="330" r="190" fill="#fff1b8" opacity=".6"/><circle cx="600" cy="330" r="145" fill="#ffd36b"/>
+    ${cl(110,190,.9,4)}${cl(940,150,1,12)}${cl(330,60,.6,17)}${cl(790,40,.55,8)}`;
+  g+=`<path d="M-400 470Q-200 380 0 440T340 430T640 440T960 425T1240 440T1600 420V820H-400Z" fill="#a8e08a" stroke="${OL}" stroke-width="3"/>`;
+  g+=[[30,462],[95,452],[1120,452],[1185,460],[470,452],[735,452]].map(([x,y],i)=>tr(x,y,.55,i%2?'#6cbf55':'#58ad48')).join('');
+  g+=bld('padaria',700,502,.5);
+  g+=`<path d="M-400 520Q0 470 600 500T1600 510V820H-400Z" fill="#8fd96b" stroke="${OL}" stroke-width="3"/>`;
+  g+=`<path d="M575 499C560 560 690 590 610 650C560 690 430 740 400 820H800C790 740 700 700 720 640C745 575 610 560 622 500Z" fill="#f8dccb" stroke="${OL}" stroke-width="3"/>`;
+  g+=bld('castelo',85,668,1)+bld('casa',745,668,1,TYPES.casa.colors[0])+tr(60,690,1,'#5fb544')+tr(1150,690,1.05,'#6cc04a');
+  g+=[[250,712,'#ff8fc8'],[290,730,'#fff'],[330,708,'#b07bff'],[860,712,'#fff'],[900,730,'#ff9f43'],[945,710,'#ff8fc8'],[120,745,'#ff9f43'],[180,770,'#b07bff'],[1020,750,'#b07bff'],[1090,772,'#ff8fc8'],[40,775,'#fff'],[1160,740,'#fff']].map(a=>fl(...a)).join('');
+  g+=bf(330,560,'#ffe14d',0)+bf(690,600,'#b07bff',5);
+  const LC=['#ff5fa2','#ff9f43','#ffcf2e','#5fce6e','#3fb8e8','#a56bff'],
+    word=(t,id,sz,o)=>{const tp=(at,inner)=>`<text font-size="${sz}" font-weight="800" text-anchor="middle" stroke-linejoin="round" ${at}><textPath href="#${id}" startOffset="50%">${inner}</textPath></text>`;
+      return `<g transform="translate(0 9)" opacity=".28">${tp(`fill="${OL}" stroke="${OL}" stroke-width="34"`,t)}</g>`+tp(`fill="${OL}" stroke="${OL}" stroke-width="32"`,t)+tp('fill="#fff" stroke="#fff" stroke-width="18"',t)+tp('',[...t].map((c,i)=>`<tspan fill="${LC[(i+o)%6]}">${c}</tspan>`).join(''))},
+    st=(x,y,r,c,d)=>`<g class="tw" style="animation-delay:-${d}s">${STAR(x,y,r,c)}</g>`;
+  const logo=`<svg viewBox="0 0 900 340" role="img" aria-label="Vila Encantada" font-family="'Baloo 2',system-ui,sans-serif"><path id="iniA" d="M200 142Q450 78 700 142" fill="none"/><path id="iniB" d="M20 312Q450 212 880 312" fill="none"/>
+    ${word('Vila','iniA',128,4)}${word('Encantada','iniB',164,0)}
+    ${st(232,82,26,'#ffe14d',0)}${st(672,84,26,'#ffe14d',.9)}${st(180,128,13,'#fff',.5)}${st(728,132,13,'#fff',1.3)}</svg>`;
+  const play=`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="108" r="92" fill="${OL}" opacity=".25"/><circle cx="100" cy="100" r="92" fill="#fff" stroke="${OL}" stroke-width="6"/><circle cx="100" cy="100" r="76" fill="#ff5fa2"/><path d="M36 84A66 66 0 0 1 92 35" stroke="#ffb3d3" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M80 62L140 100L80 138Z" fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"/></svg>`;
+  /* a turma da criança: até 4 amigos e 2 pets, com os pets no meio deles */
+  const cs=S.ents.filter(e=>e.t==='c'&&!e.npc).slice(0,4),ps=S.ents.filter(e=>e.t==='p'&&!e.npc).slice(0,2),L=[...cs];
+  ps.forEach((p,i)=>L.splice(i?L.length-1:1,0,p));
+  ini.innerHTML=`<svg class="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${g}</svg><div id="iniT">${L.map((c,i)=>`<div class="${c.t==='p'?'pt':''}" data-i="${i}" style="animation-delay:-${(i*.7).toFixed(1)}s">${avSVG({...c,st:'',yum:0})}</div>`).join('')}</div><div id="iniL">${logo}</div><button id="iniP" aria-label="Jogar">${play}</button>`;
+  /* tocar num boneco: ele dá um pulinho */
+  $('#iniT').onclick=ev=>{const d=ev.target.closest('[data-i]');if(!d)return;const i=+d.dataset.i;tone(420+i*90,820+i*90,.16);
+    d.firstElementChild.animate([{transform:'none'},{transform:'translateY(-22%) scale(.96,1.05)'},{transform:'none'},{transform:'translateY(-8%)'},{transform:'none'}],{duration:650,easing:'ease-out'})};
+  $('#iniP').onclick=leaveIni}
+/* sai da tela inicial (quando houver login, ele entra aqui, antes de abrir o jogo) */
+function leaveIni(){if(ini.classList.contains('go'))return;sfx.magic();setTimeout(sfx.door,260);
+  for(let i=0;i<12;i++){const d=document.createElement('div'),a=i*Math.PI/6,r=Math.min(innerWidth,innerHeight)*.42;d.className='inist';d.innerHTML=`<svg viewBox="-22 -22 44 44">${STAR(0,0,18,['#ffe14d','#ff8fc8','#7ad7f0'][i%3])}</svg>`;ini.appendChild(d);
+    d.animate([{transform:'scale(.3)'},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(1.3) rotate(160deg)`,opacity:.9}],{duration:700,easing:'ease-out',fill:'forwards'})}
+  ini.classList.add('go');INIREST.forEach(e=>e.inert=false);setTimeout(()=>ini.remove(),900)}
+INIREST.forEach(e=>e.inert=true);drawIni();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>

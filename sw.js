@@ -1,7 +1,7 @@
 /* Funciona sem internet: guarda o jogo no tablet.
    A página sempre tenta buscar a versão nova primeiro (assim as melhorias chegam sozinhas)
    e, sem internet, abre a última versão guardada. */
-const CACHE = 'vila-20261223212232';
+const CACHE = 'vila-20261223213443';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable.png'];
 
 self.addEventListener('install', e => {
