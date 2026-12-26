@@ -29,6 +29,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .tab.hot{transform:scale(1.15);background:#ffe14d;color:var(--ink)}
 .tbtn{flex:none;width:52px;height:52px;border-radius:50%;background:#f3e8ff;font-size:26px;display:grid;place-items:center}
 .tbtn.big{width:auto;padding:0 16px;border-radius:26px;background:#7ad7f0;font-size:18px;gap:4px;display:flex}
+#somB svg{width:36px;height:36px;overflow:visible}
+@media(max-width:480px){#mapTop .mtitle{display:none}}
 @media(max-width:700px){.tab span,.tbtn.big span{display:none}.tab{padding:4px 12px}}
 /* palco */
 #stage{position:relative;z-index:0;overflow:hidden;background:#fff}
@@ -420,6 +422,7 @@ svg.ivt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}svg.
   <button class="tbtn big" id="editB" style="background:#fff" aria-label="Modo obras">🔨<span>Obras</span></button>
   <div id="carry"><div class="mh" id="carryH"></div><span>Para onde vamos? Toque num lugar!</span><button id="carryX" aria-label="Cancelar">✖</button></div>
   <div style="flex:1"></div>
+  <button class="tbtn" id="somB" aria-label="Som" style="background:#fff"></button>
   <button class="tbtn" id="fs2" aria-label="Tela cheia" style="background:#fff">⛶</button>
 </div>
 <button class="arw" id="lA" aria-label="Voltar o mapa">◀</button>
@@ -612,6 +615,127 @@ const sfx={pop:()=>tone(400,900,.12),grab:()=>tone(600,700,.06,'triangle',.08),d
   zzz:()=>tone(300,200,.6,'sine',.08),
   sun:()=>[0,1,2].forEach(i=>tone(520+i*130,560+i*130,.25,'triangle',.06,i*.12)),magic:()=>[0,1,2,3].forEach(i=>tone(600+i*200,900+i*200,.12,'sine',.08,i*.07)),
   door:()=>{tone(400,600,.1);tone(600,900,.12,'sine',.12,.1)}};
+
+/* ===== música e sons de lugar: tudo composto aqui e gerado na hora, sem arquivos ===== */
+let semMus=false;try{semMus=localStorage.getItem('vilaEncantada_musica')==='0'}catch(e){}
+/* cada música: melodia (nota:tempos, um compasso por barra) e acordes; b = tempos por compasso */
+const MUSICAS={
+  vila:{v:92,b:4,i:['caixa','flauta'],
+    A:'G4:1 C5:1 E5:1.5 D5:.5|C5:2 A4:2|A4:1 C5:1 F5:1.5 E5:.5|D5:3 -:1|E5:1 D5:.5 C5:.5 G4:2|A4:1 C5:1 E5:2|F5:1 E5:.5 D5:.5 A4:1 B4:1|C5:3 -:1',a:'C|Am|F|G|C|Am|Dm G|C',
+    B:'F5:2 A5:1 F5:1|E5:1.5 D5:.5 E5:1 G5:1|F5:1.5 E5:.5 D5:1 A4:1|B4:1 D5:1 G5:2|A5:1 G5:.5 F5:.5 C5:2|G5:1 E5:1 B4:2|D5:1 F5:1 E5:.5 D5:.5 B4:1|D5:3 -:1',c:'F|C|Dm|G|F|Em|Dm G|G'},
+  praia:{v:100,b:4,i:['corda','caixa'],
+    A:'C5:1 A4:.5 C5:1 F5:1.5|D5:1 A4:.5 D5:1 F5:1.5|D5:.5 F5:.5 D5:1 Bb4:2|C5:1 E5:1 G4:2|A5:1 F5:.5 C5:1 A4:1.5|D5:1 F5:.5 A5:1 F5:1.5|G5:1 F5:.5 D5:.5 E5:1 C5:1|F5:3 -:1',a:'F|Dm|Bb|C|F|Dm|Gm C|F',
+    B:'F5:1.5 D5:.5 Bb4:1 D5:1|C5:1.5 A4:.5 F4:1 A4:1|Bb4:1 D5:1 G5:1.5 F5:.5|E5:3 -:1|D5:1 F5:1 Bb5:1.5 A5:.5|A5:1 E5:1 C5:2|Bb4:1 D5:1 C5:1 E5:1|F5:3 -:1',c:'Bb|F|Gm|C|Bb|Am|Gm C|F'},
+  campo:{v:108,b:3,i:['flauta','corda'],
+    A:'B4:1 D5:1 G5:1|F#5:1 E5:1 D5:1|E5:2 C5:1|D5:3|B4:1 E5:1 G5:1|C5:1 E5:1 A5:1|F#5:1 E5:1 F#5:1|G5:2 -:1',a:'G|D|C|G|Em|Am|D|G',
+    B:'E5:1.5 F#5:.5 G5:1|D5:2 B4:1|C5:1.5 D5:.5 E5:1|B4:3|E5:1 G5:1 E5:1|D5:1 B4:1 G4:1|A4:1 C5:1 E5:1|D5:3',c:'C|G|Am|Em|C|G|Am|D'},
+  calma:{v:66,b:4,i:['caixa','flauta'],
+    A:'F#5:2 A4:2|D5:3 -:1|B4:2 D5:1 E5:1|C#5:3 -:1|A5:2 F#5:1 D5:1|F#5:2 B4:2|B4:1 D5:1 E5:1 C#5:1|D5:4',a:'D|Bm|G|A|D|Bm|G A|D',
+    B:'G5:3 F#5:1|F#5:2 D5:2|E5:2 G5:1 F#5:1|E5:4|D5:2 B4:2|C#5:2 A4:2|G4:1 B4:1 C#5:1 E5:1|D5:4',c:'G|D|Em|A|G|F#m|Em A|D'},
+  festa:{v:112,b:4,i:['corda','caixa'],
+    A:'D5:.5 B4:.5 D5:1 G5:1 D5:1|E5:.5 C5:.5 E5:1 G5:2|D5:.5 B4:.5 D5:1 G5:1 B5:1|A5:3 -:1|G5:.5 F#5:.5 E5:1 B4:1 E5:1|G5:.5 E5:.5 C5:1 E5:2|D5:1 B4:1 A4:1 F#5:1|G5:3 -:1',a:'G|C|G|D|Em|C|G D|G',
+    B:'E5:1.5 G5:.5 E5:1 C5:1|D5:1.5 G5:.5 D5:1 B4:1|C5:1 E5:1 A5:1 G5:1|F#5:3 -:1|E5:1 G5:1 C6:1 B5:1|B5:1 G5:1 D5:2|C5:1 E5:1 D5:1 F#5:1|A5:3 -:1',c:'C|G|Am|D|C|G|Am D|D'}};
+const NN={C:0,'C#':1,D:2,Eb:3,E:4,F:5,'F#':6,G:7,A:9,Bb:10,B:11},midi=n=>NN[n.slice(0,-1)]+12*(+n.slice(-1)+1),hz=m=>440*2**((m-69)/12);
+/* monta a lista de notas da música: [tempo, nota midi, instrumento, volume] */
+function partitura(m,vez){const L=[],b=m.b,i=m.i[vez%m.i.length];let t=0;
+  for(const p of ['A','A','B','A']){const mel=m[p].split('|'),ac_=m[p==='A'?'a':'c'].split('|');
+    mel.forEach((c,k)=>{let q=t;c.split(' ').forEach(x=>{const [n,d]=x.split(':');if(n!=='-')L.push([q,midi(n),i,i==='flauta'?.36:.62,+d]);q+=+d});
+      const cs=ac_[k].split(' '),l=b/cs.length;cs.forEach((h,j)=>{const mn=h.endsWith('m'),r=NN[mn?h.slice(0,-1):h],o=t+j*l,f=48+r-(r>7?12:0),tr=[r,r+(mn?3:4),r+7].map(x=>{x+=48;while(x<55)x+=12;while(x>66)x-=12;return x}).sort((a,b)=>a-b);
+        L.push([o,f,'corda',.42,l]);tr.forEach(x=>L.push([o,x,'nuvem',.12,l]));
+        for(let e=b===3?1:.5,z=0;e<l;e+=b===3?1:.5,z++)L.push([o+e,tr[[1,2,1,0][z%4]%3],'corda',.2,1])});
+      t+=b})}
+  return {L:L.sort((x,y)=>x[0]-y[0]),fim:t}}
+/* instrumentos: uma nota de cada é desenhada uma vez e depois só muda de altura */
+const INST={};
+function inst(k){if(INST[k])return INST[k];const sr=ac.sampleRate,P=2*Math.PI;let f=261.63,d=2.2;
+  if(k==='corda')d=1.8;if(k==='nuvem')d=4;if(k==='flauta')d=2.4;if(k==='caixa')f=523.25;
+  const n=Math.floor(d*sr),B=ac.createBuffer(1,n,sr),y=B.getChannelData(0);
+  if(k==='corda'){const N=Math.round(sr/f),r=new Float32Array(N);f=sr/(N+.5);let p=0;for(let i=0;i<N;i++){p+=.16*(Math.random()*2-1-p);r[i]=p}
+    const md=r.reduce((a,b)=>a+b,0)/N;let mx=0;for(let i=0;i<N;i++){r[i]-=md;mx=Math.max(mx,Math.abs(r[i]))}
+    for(let i=0,j=0;i<n;i++){y[i]=r[j]/mx;const g=(j+1)%N;r[j]=(r[j]+r[g])*.4985;j=g}}
+  else{const H={caixa:[[1,1,2.6],[2,.22,4],[4,.16,9],[6.2,.05,22]],piano:[[1,1,2.2],[2,.45,3],[3,.22,4.2],[4,.12,6],[5,.05,8]],flauta:[[1,1,0],[2,.16,0],[3,.05,0]],nuvem:[[1,.6,0],[1.004,.6,0],[2,.18,0],[3,.05,0]]}[k];
+    for(let i=0;i<n;i++){const t=i/sr;let s=0;const vb=k==='flauta'?.012*Math.min(1,t*2)*Math.sin(P*5*t):0;for(const [h,a,q] of H)s+=a*Math.exp(-q*t)*Math.sin(P*f*h*t+vb*h*8);y[i]=s*.75}}
+  /* começo e fim macios, para não estalar */
+  const at=Math.floor(sr*({nuvem:.5,flauta:.06}[k]||.004)),rl=Math.floor(sr*(k==='nuvem'?1.4:.25));
+  for(let i=0;i<at;i++)y[i]*=i/at;for(let i=0;i<rl;i++)y[n-1-i]*=i/rl;
+  return INST[k]={B,f}}
+function nota(k,m,t,v,dur,out){const I=inst(k),s=ac.createBufferSource(),g=ac.createGain();s.buffer=I.B;const r=hz(m)/I.f;s.playbackRate.value=r;g.gain.setValueAtTime(v,t);
+  s.start(t);const fim=t+I.B.duration/r;
+  if(k==='flauta'||k==='nuvem'){const x=t+dur*(k==='flauta'?.9:1);if(x<fim-.3){g.gain.setValueAtTime(v,x);g.gain.linearRampToValueAtTime(0,x+(k==='flauta'?.14:.9));s.stop(x+1)}}
+  s.connect(g).connect(out)}
+/* barulhinho contínuo que emenda sem marca (mar, água, vento, grilos) */
+const LACOS={};
+function laco(k){if(LACOS[k])return LACOS[k];const sr=22050,T={mar:18,agua:5,vento:12,grilos:4}[k],n=T*sr,x=k==='grilos'?0:sr,y=new Float32Array(n+x),P=2*Math.PI;let a=0,b=0,c=0;
+  for(let i=0;i<n+x;i++){const t=i/sr,w=Math.random()*2-1;
+    if(k==='mar'){let e=0;for(const [o,f] of [[0,1],[6.5,.7],[12,.9],[18,1]]){const q=t-o;if(q>0&&q<8)e+=f*(q<2.4?Math.sin(q/2.4*Math.PI/2)**2:Math.exp(-(q-2.4)/1.5))}e=Math.min(1.1,e);
+      const cu=.04+.3*e;a+=cu*(w-a);b+=cu*(a-b);c+=.012*(w-c);y[i]=b*(.18+.9*e)+c*.6}
+    else if(k==='vento'){a+=.03*(w-a);b+=.03*(a-b);y[i]=b*2.4*(.6+.4*Math.sin(P*t/6))}
+    else if(k==='agua'){a+=.45*(w-a);b+=.12*(a-b);y[i]=(a-b)*.35*(.8+.2*Math.sin(P*t*.8))+b*.25}
+    else{const s=(t%1)/.06;const p=t%1;y[i]=p<.3&&s%1<.7?Math.sin(P*4300*t)*Math.sin(Math.PI*(s%1)/.7)*.5:0}}
+  const B=ac.createBuffer(1,n,sr),d=B.getChannelData(0);for(let i=0;i<n;i++)d[i]=i<x?y[i]*Math.sqrt(i/x)+y[n+i]*Math.sqrt(1-i/x):y[i];
+  return LACOS[k]=B}
+/* passarinhos, gaivota e rolinha: assobios curtos, de lados diferentes */
+function pia(q){const t=ac.currentTime+.05,g0=ac.createGain(),r=()=>.94+Math.random()*.12,k=r();let S0;g0.gain.value=.35+Math.random()*.65;
+  if(q==='gaivota')S0=[0,.32,.62].map((d,i)=>[d,1500*k,1080*k,.24,.028,'triangle']);
+  else if(q==='rolinha')S0=[[0,440,470,.16,.05],[.26,480,455,.5,.06],[.95,450,440,.3,.045]].map(x=>[...x,'sine']);
+  else S0=[[[0,4200,3100,.08],[.15,4200,3100,.08],[.3,4300,3000,.1]],[[0,2500,2900,.14],[.2,3200,3100,.12],[.38,2700,2450,.22]],[...Array(7)].map((_,i)=>[i*.075,i%2?3900:3400,i%2?3700:3600,.05]),[[0,3000,3800,.1],[.17,3800,3300,.16]]][Math.random()*4|0].map(([d,a,b,l])=>[d,a*k,b*k,l,.03,'sine']);
+  S0.forEach(([d,a,b,l,v,ty])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(a,t+d);o.frequency.linearRampToValueAtTime(b,t+d+l);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+l*.25);g.gain.linearRampToValueAtTime(0,t+d+l);o.connect(g).connect(g0);o.start(t+d);o.stop(t+d+l+.02)});
+  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.random()*1.4-.7;g0.connect(p).connect(ac.destination)}else g0.connect(ac.destination)}
+/* o que toca em cada lugar */
+const CASA=['vila','calma'],LOJA=['festa','vila'],CAMPO=['campo','vila'],QUIETO=['calma'];
+function lugar(){const f=$('#ini'),B=document.body.classList;
+  if(f&&f.innerHTML&&!f.classList.contains('go'))return isNoite()?{m:QUIETO,l:{grilos:.02}}:{m:['vila'],l:{vento:.05},p:['passaro']};
+  if(B.contains('farmon'))return {m:CAMPO,l:{vento:.06},p:['passaro','passaro','rolinha']};
+  if(B.contains('mapon'))return {m:['vila','campo'],l:{vento:.05},p:['passaro']};
+  const R=ROOM[curR]||ROOM[S.scene],s=R&&R.st,ag=k=>S.ents.some(e=>e.t==='f'&&k.includes(e.k)&&e.scene===S.scene);
+  if(s==='praia')return {m:['praia'],l:{mar:.3},p:['gaivota','passaro']};
+  if(['parque','praca','recreio','fazenda'].includes(s))return {m:CAMPO,l:{vento:.05,agua:ag(['chafariz'])?.035:0},p:['passaro','passaro','rolinha']};
+  if(s==='piscina')return {m:['praia'],l:{agua:.035}};
+  if(['hospital','hospitalq','cirurgia','biblioteca','cinema','cinemah','quarto','quartoreal','suite'].includes(s))return {m:QUIETO,l:{}};
+  if(['shop','loja','sorveteria','pizzaria','salao','lanchonete','jogos','padaria','mercado','petshop'].includes(s))return {m:LOJA,l:{}};
+  return {m:CASA,l:{}}}
+let mus=null,musG=null,quer='',querT=0,volta=0,vez=0,pioT=0;const amb={};
+function paraMus(s=1.4){if(!mus)return;const g=mus.g,t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+s);setTimeout(()=>g.disconnect(),s*1000+400);mus=null}
+function comecaMus(k){if(!musG){musG=ac.createGain();musG.gain.value=VOLM;musG.connect(ac.destination)}
+  const m=MUSICAS[k],g=ac.createGain(),p=partitura(m,vez++);g.connect(musG);mus={k,g,i:0,L:p.L,fim:p.fim,q:60/m.v,t0:ac.currentTime+.25}}
+const VOLM=.13;
+/* abaixa a música um pouquinho, para a criança ouvir o que tocou */
+function abaixa(s){if(!musG)return;const t=ac.currentTime,g=musG.gain;g.cancelScheduledValues(t);g.setTargetAtTime(VOLM*.12,t,.12);g.setTargetAtTime(VOLM,t+s,.6)}
+function agenda(ate){while(mus&&mus.i<mus.L.length){const [b,m,k,v,d]=mus.L[mus.i],t=mus.t0+b*mus.q;if(t>ate)break;mus.i++;if(t>=ac.currentTime-.05)nota(k,m,Math.max(t,ac.currentTime),v*(.92+Math.random()*.12),d*mus.q,mus.g)}}
+function ambiente(l){for(const k of new Set([...Object.keys(l),...Object.keys(amb)])){const v=l[k]||0,A=amb[k];
+    if(v&&!A){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=laco(k);s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(v,ac.currentTime,.7);s.connect(g).connect(ac.destination);s.start();amb[k]={s,g,v}}
+    else if(A&&!v){const t=ac.currentTime;A.g.gain.cancelScheduledValues(t);A.g.gain.setTargetAtTime(0,t,.35);A.s.stop(t+2);delete amb[k]}
+    else if(A&&A.v!==v){A.v=v;A.g.gain.setTargetAtTime(v,ac.currentTime,.6)}}}
+function trilha(){if(!ac||ac.state!=='running')return;
+  if(mudo){calaPiano();paraMus(.3);ambiente({});return}
+  const L=lugar(),t=ac.currentTime,ch=L.m.join();ambiente(L.l);
+  if(L.p&&t>pioT){if(pioT)pia(rnd(L.p));pioT=t+3+Math.random()*8}
+  if(semMus){paraMus(.4);return}
+  /* os instrumentos ficam prontos um por vez, para o jogo não engasgar */
+  const fal=['caixa','corda','nuvem','flauta'].find(k=>!INST[k]);if(fal){inst(fal);return}
+  /* só troca de música quando a criança fica no lugar; se a música serve para os dois, ela continua */
+  if(ch!==quer){quer=ch;querT=t+1.6}
+  if(mus&&t>querT&&!L.m.includes(mus.k)){paraMus();volta=t+1.5}
+  if(mus&&t>mus.t0+mus.fim*mus.q+2){const u=mus.k;mus.g.disconnect();mus=null;/* um descanso, só com os sons do lugar */volta=t+14+Math.random()*10;ultima=u}
+  if(!mus&&t>volta&&t>Math.min(querT,.8+volta)){const o=L.m.filter(k=>k!==ultima);comecaMus(L.m.includes(ultima)&&o.length?o[0]:L.m[0]);ultima=mus.k}
+  agenda(t+1.1)}
+let ultima='';
+/* o navegador só deixa tocar depois do primeiro toque; e tudo para quando o jogo sai da frente */
+const acorda=()=>{if(document.hidden)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+['pointerdown','pointerup','touchend','keydown'].forEach(n=>document.addEventListener(n,acorda,true));
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
+setInterval(()=>{try{trilha()}catch(e){}},300);
+/* pianinho: toca o começo de uma das músicas da vila */
+let pianoN=0,pianoG=null;
+const calaPiano=()=>{if(!pianoG)return;const g=pianoG,t=ac.currentTime;pianoG=null;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+.12);setTimeout(()=>g.disconnect(),400)};
+function tocaPiano(){if(mudo||!ac)return 0;const k=['vila','campo','festa','calma'][pianoN++%4],m=MUSICAS[k],q=60/Math.max(112,m.v);calaPiano();const G=pianoG=ac.createGain();G.connect(ac.destination);let t=ac.currentTime+.05,n=0;abaixa(m.b*4*q);
+  m.A.split('|').slice(0,4).join(' ').split(' ').forEach(x=>{const [a,d]=x.split(':');if(a!=='-')nota('piano',midi(a),t,.13,d*q,G);t+=d*q});return m.b*4*q}
+/* botão do som: música e sons, só os sons, ou nada */
+const somIco=()=>`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M6 23H15L29 10V50L15 37H6Z" fill="${mudo?'#d5cbe0':'#ff8fc8'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>${mudo?`<path d="M39 23L53 37M53 23L39 37" stroke="#ff5f5f" stroke-width="6" stroke-linecap="round"/>`:semMus?`<path d="M37 22Q43 30 37 38M44 15Q54 30 44 45" stroke="${OL}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`:`<path d="M41 42V17L56 13V37" fill="none" stroke="${OL}" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="37" cy="43" rx="6" ry="5" fill="#ffe14d" stroke="${OL}" stroke-width="3.5"/><ellipse cx="52" cy="38" rx="6" ry="5" fill="#ffe14d" stroke="${OL}" stroke-width="3.5"/>`}</svg>`;
+function iniSom(){document.querySelectorAll('#iniS,#somB').forEach(b=>{b.innerHTML=somIco();b.setAttribute('aria-label',mudo?'Som desligado':semMus?'Só os sons, sem música':'Música e sons ligados')})}
+function trocaSom(){if(mudo){mudo=false;semMus=false}else if(semMus)mudo=true;else semMus=true;
+  try{localStorage.setItem('vilaEncantada_mudo',mudo?'1':'0');localStorage.setItem('vilaEncantada_musica',semMus?'0':'1')}catch(e){}
+  volta=0;iniSom();sfx.pop();try{trilha()}catch(e){}}
 
 /* pet em SVG: sentado de frente, cabeça grande e olhinhos brilhantes */
 function petSVG(p){const L='#3b2a55',c=p.col||'#f2c48d',b=shade(c,.55),d=shade(c,-.25),sp=p.sp||'cao',zz=p.st==='sleep',PK='#ff8fb1';
@@ -1071,7 +1195,8 @@ const TAPFX={
   notebook:f=>{fxs(f,['💖','⭐','✨']);tone(900,1300,.12,'sine',.05)},
   tablet:f=>{fxs(f,[rnd(['🦄','🐱','🎨','🐶','🌈']),'✨']);tone(1200,1500,.08,'sine',.05)},
   videogame:f=>{fxs(f,['👾','🎮','⭐']);[0,1,2,3].forEach(i=>tone(400+i*180,560+i*180,.08,'square',.04,i*.13));nearKids(f).forEach(c=>moodOn(c,rnd(['uau','risada']),1600))},
-  caixasom:f=>{fxs(f,['🎵','🎶','🎵']);[523,659,784,659,880].forEach((h,i)=>tone(h,h,.14,'triangle',.06,i*.16));nearKids(f,.8).forEach((c,i)=>{moodOn(c,'risada',2000);[0,500,1000].forEach(t=>setTimeout(()=>anim(elOf(c.id),'pop'),t+i*90))})},
+  piano:f=>{const d=tocaPiano();[0,1,2,3].forEach(i=>setTimeout(()=>fxs(f,['🎵','🎶']),i*1300));nearKids(f,.8).forEach((c,i)=>{moodOn(c,'risada',(d||2)*1000);[300,1300,2300].forEach(t=>setTimeout(()=>anim(elOf(c.id),'pop'),t+i*120))})},
+  caixasom:f=>{abaixa(1.2);fxs(f,['🎵','🎶','🎵']);[523,659,784,659,880].forEach((h,i)=>tone(h,h,.14,'triangle',.06,i*.16));nearKids(f,.8).forEach((c,i)=>{moodOn(c,'risada',2000);[0,500,1000].forEach(t=>setTimeout(()=>anim(elOf(c.id),'pop'),t+i*90))})},
   tvgrande:f=>{sfx.sun();const t=rnd(['🦖','🚀','🧚','🐉','🦄','🐬','👽']);fxs(f,[t,'⭐','✨']);nearKids(f).forEach(c=>moodOn(c,rnd(['uau','risada']),1800))},
   aspirador:f=>{fxs(f,['🫧','✨']);tone(200,260,.6,'sawtooth',.03)},
   cafeteira:f=>cook(f,['☕']),
@@ -3689,9 +3814,6 @@ function enfeite(ep,nt){let g='';
     g+='<g pointer-events="none">';for(let i=0;i<44;i++){const t=7+R()*7,y=Math.round(R()*800);g+=`<circle class="neve" style="--y:${y}px;animation-duration:${t.toFixed(1)}s;animation-delay:-${(R()*t).toFixed(1)}s" cx="${(R()*1200).toFixed(0)}" cy="${y}" r="${(3+R()*5).toFixed(1)}" fill="#fff" opacity=".92"/>`}g+='</g>'}
   if(ep==='junina')g+=bandeiras(448,470,833,505,16,9,20)+`<g transform="translate(752 676)"><circle cy="-34" r="${nt?95:62}" fill="#ffb84d" opacity=".28"/><g class="fogo"><path d="M0 -92C10 -66 38 -56 32 -22Q26 0 0 0Q-28 0 -32 -24C-34 -44 -16 -48 -14 -68C-6 -62 -4 -78 0 -92Z" fill="#ff7a3c" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/><path d="M2 -54C8 -40 20 -34 17 -16Q12 -3 0 -3Q-15 -3 -17 -17C-16 -30 -2 -34 2 -54Z" fill="#ffe14d"/></g>${[[-1,24],[1,-24]].map(([k,r])=>`<rect x="-42" y="-9" width="84" height="16" rx="8" fill="#a8674a" stroke="${OL}" stroke-width="3" transform="rotate(${r*.6})"/>`).join('')}</g>`;
   return g}
-/* som ligado / desligado */
-function iniSom(){const b=$('#iniS');b.setAttribute('aria-label',mudo?'Ligar o som':'Desligar o som');b.setAttribute('aria-pressed',mudo);
-  b.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 23H18L33 10V50L18 37H8Z" fill="${mudo?'#d5cbe0':'#ff8fc8'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>${mudo?`<path d="M42 23L55 37M55 23L42 37" stroke="#ff5f5f" stroke-width="6" stroke-linecap="round"/>`:`<path d="M41 22Q47 30 41 38M48 15Q58 30 48 45" stroke="${OL}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`}</svg>`}
 /* ===== área dos adultos: cópia das vilas num arquivo ===== */
 const lerLS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const dataBR=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('pt-BR')};
@@ -3791,7 +3913,7 @@ function drawIni(){
     d.firstElementChild.animate([{transform:'none'},{transform:'translateY(-22%) scale(.96,1.05)'},{transform:'none'},{transform:'translateY(-8%)'},{transform:'none'}],{duration:650,easing:'ease-out'})};
   $('#iniP').onclick=leaveIni;
   $('#iniC').onclick=()=>{sfx.pop();openVilas()};
-  $('#iniS').onclick=()=>{mudo=!mudo;try{localStorage.setItem('vilaEncantada_mudo',mudo?'1':'0')}catch(e){}iniSom();sfx.pop()};
+  $('#iniS').onclick=trocaSom;
   /* tocar no sol ou na lua troca o dia pela noite */
   $('#ini .bg').onclick=ev=>{if(!ev.target.closest('.astro'))return;noiteF=!isNoite();sfx.sun();iniBg();$('#ini .bg').animate([{opacity:.2},{opacity:1}],{duration:450})}}
 /* sai da tela inicial (quando houver login, ele entra aqui, antes de abrir o jogo) */
@@ -3801,6 +3923,7 @@ function leaveIni(){if(ini.classList.contains('go'))return;sfx.magic();setTimeou
   ini.classList.add('go');INIREST.forEach(e=>e.inert=false);iniT=setTimeout(()=>{ini.remove();ini.innerHTML=''},900)}
 let iniT;
 function openIni(){clearTimeout(iniT);ini.classList.remove('go');INIREST.forEach(e=>e.inert=true);document.body.prepend(ini);drawIni()}
+iniSom();$('#somB').onclick=trocaSom;
 $('#sairB').onclick=()=>{carry=null;renderMap();sfx.door();openIni();ini.animate([{opacity:0},{opacity:1}],{duration:300})};
 try{if(!localStorage.getItem(KEY))save()}catch(e){}
 openIni();
